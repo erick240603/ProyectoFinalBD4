@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/base :: layout('Inventario de Ingredientes', ~{::section})}">
+<section>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+            <li class="breadcrumb-item active">Ingredientes</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0 fw-bold">Inventario de Cocina</h2>
+        <form th:action="@{/ingredientes}" method="get" class="d-flex gap-2">
+            <input type="text" name="txtBuscar" th:value="${txtBuscar}" class="form-control" placeholder="Buscar ingrediente...">
+            <button type="submit" class="btn btn-outline-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
+            <a th:if="${txtBuscar != null and !txtBuscar.isEmpty()}" th:href="@{/ingredientes}" class="btn btn-outline-secondary">Limpiar</a>
+        </form>
+        <button type="button" class="btn btn-success" onclick="abrirModalIngrediente()">
+            <i class="fa-solid fa-plus me-1"></i>Nuevo Ingrediente
+        </button>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body table-responsive">
+            <table id="ingredientes" class="table table-hover align-middle">
+                <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Ingrediente</th>
+                    <th>Cantidad</th>
+                    <th>Fecha Elaboración</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${ingredientes}">
+                    <td class="text-muted small" th:text="${i.id}">id</td>
+                    <td class="fw-semibold" th:text="${i.nombre}">Nombre</td>
+                    <td>
+                        <span class="badge" th:classappend="${i.cantidad < 15} ? 'bg-danger' : 'bg-success'" th:text="${i.cantidad}">0</span>
+                    </td>
+                    <td th:text="${i.fechaElaboracion != null ? #temporals.format(i.fechaElaboracion, 'dd/MM/yyyy HH:mm') : 'N/A'}">Fecha</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-warning text-white btn-accion"
+                                th:data-id="${i.id}" onclick="editarIngrediente(this.getAttribute('data-id'))">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button type="button" class="btn btn-danger btn-accion"
+                                th:data-id="${i.id}" th:data-nombre="${i.nombre}"
+                                onclick="eliminarIngrediente(this.getAttribute('data-id'), this.getAttribute('data-nombre'))">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <nav th:if="${pagina.totalPages > 1}">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item" th:each="p : ${#numbers.sequence(0, pagina.totalPages - 1)}" th:classappend="${p == pagina.number} ? 'active'">
+                        <a class="page-link" th:href="@{/ingredientes(page=${p}, txtBuscar=${txtBuscar})}" th:text="${p + 1}">1</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <form id="formEliminarIng" method="post" style="display:none;"></form>
+
+    <div class="modal fade" id="modalIngrediente" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form th:action="@{/ingredientes/guardar}" method="post">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="tituloModalIng">Nuevo Ingrediente</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="modoEdicionIng" name="modoEdicion" value="false">
+                        <input type="hidden" id="ingId" name="id">
+                        <div class="mb-3">
+                            <label class="form-label">Nombre</label>
+                            <input type="text" class="form-control" id="ingNombre" name="nombre" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Cantidad en Stock</label>
+                            <input type="number" class="form-control" id="ingCantidad" name="cantidad" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Fecha de Elaboración</label>
+                            <input type="datetime-local" class="form-control" id="ingFecha" name="fechaElaboracion" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function abrirModalIngrediente() {
+            document.getElementById('tituloModalIng').innerText = 'Nuevo Ingrediente';
+            document.getElementById('modoEdicionIng').value = 'false';
+            document.getElementById('ingId').value = '';
+            document.getElementById('ingNombre').value = '';
+            document.getElementById('ingCantidad').value = '';
+            document.getElementById('ingFecha').value = new Date().toISOString().slice(0, 16);
+            new bootstrap.Modal(document.getElementById('modalIngrediente')).show();
+        }
+        function editarIngrediente(id) {
+            fetch('/ingredientes/modificar/' + id).then(r => r.json()).then(d => {
+                document.getElementById('tituloModalIng').innerText = 'Modificar Ingrediente';
+                document.getElementById('modoEdicionIng').value = 'true';
+                document.getElementById('ingId').value = d.id;
+                document.getElementById('ingNombre').value = d.nombre;
+                document.getElementById('ingCantidad').value = d.cantidad;
+                if (d.fechaElaboracion) document.getElementById('ingFecha').value = d.fechaElaboracion.slice(0, 16);
+                new bootstrap.Modal(document.getElementById('modalIngrediente')).show();
+            });
+        }
+        function eliminarIngrediente(id, nombre) {
+            Swal.fire({
+                title: 'Eliminar Ingrediente', text: '¿Eliminar ' + nombre + '?', icon: 'warning',
+                showCancelButton: true, confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar'
+            }).then(res => {
+                if (res.isConfirmed) {
+                    const f = document.getElementById('formEliminarIng');
+                    f.action = '/ingredientes/eliminar/' + id;
+                    f.submit();
+                }
+            });
+        }
+    </script>
+</section>
+</html>

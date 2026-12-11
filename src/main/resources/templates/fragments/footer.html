@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<footer th:fragment="footer" class="bg-dark text-white text-center py-3 mt-5">
+    <div class="container">
+        <small>Proyecto Final Bases de Datos IV &bull; Erick Eduardo Yáñez Bautista &bull; Spring Boot + MongoDB</small>
+    </div>
+    <script th:src="@{/webjars/bootstrap/js/bootstrap.bundle.min.js}"></script>
+
+    <script th:inline="javascript">
+        const msgExito = /*[[${mensajeExito}]]*/ null;
+        const msgError = /*[[${mensajeError}]]*/ null;
+
+        if (msgExito) {
+            Swal.fire({ icon: 'success', title: '¡Éxito!', text: msgExito, timer: 2500, showConfirmButton: false });
+        }
+        if (msgError) {
+            Swal.fire({ icon: 'error', title: 'Error', text: msgError });
+        }
+    </script>
+</footer>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/base :: layout('Catálogo de Platillos', ~{::section})}">
+<section>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Platillos</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0 fw-bold">Catálogo de Platillos</h2>
+
+        <form th:action="@{/platillos}" method="get" class="d-flex gap-2">
+            <input type="text" name="txtBuscar" th:value="${txtBuscar}" class="form-control" placeholder="Buscar por nombre o categoría...">
+            <button type="submit" class="btn btn-outline-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
+            <a th:if="${txtBuscar != null and !txtBuscar.isEmpty()}" th:href="@{/platillos}" class="btn btn-outline-secondary">Limpiar</a>
+        </form>
+
+        <button id="nuevoPlatillo" type="button" class="btn btn-success" onclick="abrirModalNuevo()">
+            <i class="fa-solid fa-plus me-1"></i>Nuevo Platillo
+        </button>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body table-responsive">
+            <table id="platillos" class="table table-hover align-middle">
+                <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th>Precio</th>
+                    <th>Disponibilidad</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${platillos}">
+                    <td class="text-muted small" th:text="${p.id}">id</td>
+                    <td class="fw-semibold" th:text="${p.nombre}">Nombre</td>
+                    <td><span class="badge bg-secondary" th:text="${p.categoria}">Categoría</span></td>
+                    <td th:text="'$' + ${#numbers.formatDecimal(p.precio, 1, 2)}">$0.00</td>
+                    <td>
+                        <span th:if="${p.disponible}" class="badge bg-success">Disponible</span>
+                        <span th:unless="${p.disponible}" class="badge bg-warning text-dark">Agotado</span>
+                    </td>
+                    <td class="text-center">
+                        <a th:href="@{/platillos/ver/{id}(id=${p.id})}" class="btn btn-info text-white btn-accion" title="Ver detalle">
+                            <i class="fa-solid fa-eye"></i>
+                        </a>
+                        <button type="button" class="btn btn-warning text-white btn-accion" title="Modificar"
+                                th:data-id="${p.id}" onclick="abrirModalEditar(this.getAttribute('data-id'))">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button type="button" class="btn btn-danger btn-accion" title="Eliminar"
+                                th:data-id="${p.id}" th:data-nombre="${p.nombre}"
+                                onclick="confirmarEliminacion(this.getAttribute('data-id'), this.getAttribute('data-nombre'))">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <nav th:if="${pagina.totalPages > 1}" aria-label="Paginación">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item" th:classappend="${pagina.first} ? 'disabled'">
+                        <a class="page-link" th:href="@{/platillos(page=${pagina.number - 1}, txtBuscar=${txtBuscar})}">Anterior</a>
+                    </li>
+                    <li class="page-item" th:each="i : ${#numbers.sequence(0, pagina.totalPages - 1)}"
+                        th:classappend="${i == pagina.number} ? 'active'">
+                        <a class="page-link" th:href="@{/platillos(page=${i}, txtBuscar=${txtBuscar})}" th:text="${i + 1}">1</a>
+                    </li>
+                    <li class="page-item" th:classappend="${pagina.last} ? 'disabled'">
+                        <a class="page-link" th:href="@{/platillos(page=${pagina.number + 1}, txtBuscar=${txtBuscar})}">Siguiente</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <form id="formEliminar" method="post" style="display:none;"></form>
+
+    <div class="modal fade" id="modalPlatillo" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form th:action="@{/platillos/guardar}" method="post">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalTitulo">Nuevo Platillo</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="modoEdicion" name="modoEdicion" value="false">
+                        <div class="mb-3">
+                            <label class="form-label">ID (Automático en creación)</label>
+                            <input type="text" class="form-control" id="platilloId" name="id" readonly>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Nombre del Platillo</label>
+                            <input type="text" class="form-control" id="platilloNombre" name="nombre" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Categoría</label>
+                            <select class="form-select" id="platilloCategoria" name="categoria" required>
+                                <option value="Botanas">Botanas</option>
+                                <option value="Entradas">Entradas</option>
+                                <option value="Especialidades">Especialidades</option>
+                                <option value="Platos Fuertes">Platos Fuertes</option>
+                                <option value="Pizzas">Pizzas</option>
+                                <option value="Tacos">Tacos</option>
+                                <option value="Ensaladas">Ensaladas</option>
+                                <option value="Combos">Combos</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Precio ($)</label>
+                            <input type="number" step="0.01" class="form-control" id="platilloPrecio" name="precio" required>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="platilloDisponible" name="disponible" checked>
+                            <input type="hidden" name="_disponible" value="on">
+                            <label class="form-check-label" for="platilloDisponible">Disponible en menú</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function abrirModalNuevo() {
+            document.getElementById('modalTitulo').innerText = 'Nuevo Platillo';
+            document.getElementById('modoEdicion').value = 'false';
+            document.getElementById('platilloId').value = '';
+            document.getElementById('platilloNombre').value = '';
+            document.getElementById('platilloCategoria').value = 'Botanas';
+            document.getElementById('platilloPrecio').value = '';
+            document.getElementById('platilloDisponible').checked = true;
+            new bootstrap.Modal(document.getElementById('modalPlatillo')).show();
+        }
+
+        function abrirModalEditar(id) {
+            fetch('/platillos/modificar/' + id)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('modalTitulo').innerText = 'Modificar Platillo';
+                    document.getElementById('modoEdicion').value = 'true';
+                    document.getElementById('platilloId').value = data.id;
+                    document.getElementById('platilloNombre').value = data.nombre;
+                    document.getElementById('platilloCategoria').value = data.categoria;
+                    document.getElementById('platilloPrecio').value = data.precio;
+                    document.getElementById('platilloDisponible').checked = data.disponible;
+                    new bootstrap.Modal(document.getElementById('modalPlatillo')).show();
+                });
+        }
+
+        function confirmarEliminacion(id, nombre) {
+            Swal.fire({
+                title: 'Eliminar Platillo',
+                text: '¿Estás seguro de eliminar el platillo: ' + nombre + '?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const form = document.getElementById('formEliminar');
+                    form.action = '/platillos/eliminar/' + id;
+                    form.submit();
+                }
+            });
+        }
+    </script>
+</section>
+</html>

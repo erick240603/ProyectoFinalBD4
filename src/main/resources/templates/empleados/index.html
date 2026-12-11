@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/base :: layout('Personal Operativo', ~{::section})}">
+<section>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+            <li class="breadcrumb-item active">Empleados</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h2 class="mb-0 fw-bold">Personal del Restaurante</h2>
+        <form th:action="@{/empleados}" method="get" class="d-flex gap-2">
+            <input type="text" name="txtBuscar" th:value="${txtBuscar}" class="form-control" placeholder="Buscar por nombre, rol o turno...">
+            <button type="submit" class="btn btn-outline-primary"><i class="fa-solid fa-magnifying-glass"></i></button>
+            <a th:if="${txtBuscar != null and !txtBuscar.isEmpty()}" th:href="@{/empleados}" class="btn btn-outline-secondary">Limpiar</a>
+        </form>
+        <button type="button" class="btn btn-success" onclick="abrirModalEmpleado()">
+            <i class="fa-solid fa-user-plus me-1"></i>Nuevo Empleado
+        </button>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="card-body table-responsive">
+            <table id="empleados" class="table table-hover align-middle">
+                <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Rol</th>
+                    <th>Turno</th>
+                    <th>Salario</th>
+                    <th class="text-center">Acciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="e : ${empleados}">
+                    <td class="text-muted small" th:text="${e.id}">id</td>
+                    <td class="fw-semibold" th:text="${e.nombre}">Nombre</td>
+                    <td><span class="badge bg-primary" th:text="${e.rol}">Rol</span></td>
+                    <td th:text="${e.turno}">Turno</td>
+                    <td th:text="'$' + ${#numbers.formatDecimal(e.salario, 1, 2)}">$0.00</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-warning text-white btn-accion"
+                                th:data-id="${e.id}" onclick="editarEmpleado(this.getAttribute('data-id'))">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button type="button" class="btn btn-danger btn-accion"
+                                th:data-id="${e.id}" th:data-nombre="${e.nombre}"
+                                onclick="eliminarEmpleado(this.getAttribute('data-id'), this.getAttribute('data-nombre'))">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+
+            <nav th:if="${pagina.totalPages > 1}">
+                <ul class="pagination justify-content-center mb-0">
+                    <li class="page-item" th:each="p : ${#numbers.sequence(0, pagina.totalPages - 1)}" th:classappend="${p == pagina.number} ? 'active'">
+                        <a class="page-link" th:href="@{/empleados(page=${p}, txtBuscar=${txtBuscar})}" th:text="${p + 1}">1</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <form id="formEliminarEmp" method="post" style="display:none;"></form>
+
+    <div class="modal fade" id="modalEmpleado" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form th:action="@{/empleados/guardar}" method="post">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="tituloModalEmp">Nuevo Empleado</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="modoEdicionEmp" name="modoEdicion" value="false">
+                        <input type="hidden" id="empId" name="id">
+                        <div class="mb-3">
+                            <label class="form-label">Nombre</label>
+                            <input type="text" class="form-control" id="empNombre" name="nombre" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Rol</label>
+                            <select class="form-select" id="empRol" name="rol">
+                                <option value="Gerente">Gerente</option>
+                                <option value="Cocinero">Cocinero</option>
+                                <option value="Mesero">Mesero</option>
+                                <option value="Barra">Barra</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Turno</label>
+                            <select class="form-select" id="empTurno" name="turno">
+                                <option value="Matutino">Matutino</option>
+                                <option value="Vespertino">Vespertino</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Salario</label>
+                            <input type="number" step="0.01" class="form-control" id="empSalario" name="salario" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Teléfono (10 dígitos)</label>
+                            <input type="text" class="form-control" id="empTelefono" name="telefono" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function abrirModalEmpleado() {
+            document.getElementById('tituloModalEmp').innerText = 'Nuevo Empleado';
+            document.getElementById('modoEdicionEmp').value = 'false';
+            document.getElementById('empId').value = '';
+            document.getElementById('empNombre').value = '';
+            document.getElementById('empSalario').value = '';
+            document.getElementById('empTelefono').value = '';
+            new bootstrap.Modal(document.getElementById('modalEmpleado')).show();
+        }
+        function editarEmpleado(id) {
+            fetch('/empleados/modificar/' + id).then(r => r.json()).then(d => {
+                document.getElementById('tituloModalEmp').innerText = 'Modificar Empleado';
+                document.getElementById('modoEdicionEmp').value = 'true';
+                document.getElementById('empId').value = d.id;
+                document.getElementById('empNombre').value = d.nombre;
+                document.getElementById('empRol').value = d.rol;
+                document.getElementById('empTurno').value = d.turno;
+                document.getElementById('empSalario').value = d.salario;
+                document.getElementById('empTelefono').value = d.telefono;
+                new bootstrap.Modal(document.getElementById('modalEmpleado')).show();
+            });
+        }
+        function eliminarEmpleado(id, nombre) {
+            Swal.fire({
+                title: 'Desactivar Empleado', text: '¿Dar de baja a ' + nombre + '?', icon: 'warning',
+                showCancelButton: true, confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar'
+            }).then(res => {
+                if (res.isConfirmed) {
+                    const f = document.getElementById('formEliminarEmp');
+                    f.action = '/empleados/eliminar/' + id;
+                    f.submit();
+                }
+            });
+        }
+    </script>
+</section>
+</html>

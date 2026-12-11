@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/base :: layout('Detalle de Platillo', ~{::section})}">
+<section>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/}">Inicio</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/platillos}">Platillos</a></li>
+            <li class="breadcrumb-item active" th:text="${platillo.nombre}">Detalle</li>
+        </ol>
+    </nav>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h3 class="fw-bold mb-1" th:text="${platillo.nombre}">Nombre Platillo</h3>
+            <span class="text-muted small d-block mb-3" th:text="'ID Documento: ' + ${platillo.id}">_id</span>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <strong>Precio:</strong> <span class="text-success fw-bold" th:text="'$' + ${#numbers.formatDecimal(platillo.precio, 1, 2)}">$0.00</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Categoría:</strong> <span class="badge bg-secondary" th:text="${platillo.categoria}">Categoría</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Estado:</strong>
+                    <span th:if="${platillo.disponible}" class="badge bg-success">Disponible</span>
+                    <span th:unless="${platillo.disponible}" class="badge bg-danger">No Disponible</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs" id="detalleTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="receta-tab" data-bs-toggle="tab" data-bs-target="#receta" type="button">
+                Ingredientes Embebidos (<span th:text="${#lists.size(platillo.ingredientes)}">0</span>)
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="agregar-ing-tab" data-bs-toggle="tab" data-bs-target="#agregar-ing" type="button">
+                Añadir Insumo a Receta
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content bg-white p-3 border border-top-0 rounded-bottom shadow-sm mb-4">
+        <div class="tab-pane fade show active" id="receta" role="tabpanel">
+            <table id="IngredientesEmbebidos" class="table table-sm table-striped mb-0">
+                <thead>
+                <tr>
+                    <th>Ingrediente</th>
+                    <th>Cantidad / Porciones</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="ing : ${platillo.ingredientes}">
+                    <td th:text="${ing.nombre}">Boneless</td>
+                    <td th:text="${ing.cantidad}">1</td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(platillo.ingredientes)}">
+                    <td colspan="2" class="text-muted text-center">Sin ingredientes asignados.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="tab-pane fade" id="agregar-ing" role="tabpanel">
+            <form th:action="@{/platillos/ver/{id}/ingrediente(id=${platillo.id})}" method="post" class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label class="form-label">Seleccionar Ingrediente</label>
+                    <select name="nombreIngrediente" class="form-select" required>
+                        <option th:each="cat : ${catalogoIngredientes}" th:value="${cat.nombre}" th:text="${cat.nombre}"></option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Cantidad</label>
+                    <input type="number" name="cantidad" min="1" value="1" class="form-control" required>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">Agregar a Receta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="mb-0">Comentarios y Notas del Platillo</h4>
+    </div>
+
+    <form th:action="@{/platillos/ver/{id}/comentario(id=${platillo.id})}" method="post" class="card border-0 shadow-sm p-3 mb-4">
+        <div class="row g-2">
+            <div class="col-md-4">
+                <input type="text" name="titulo" class="form-control" placeholder="Título de la nota/reseña" required>
+            </div>
+            <div class="col-md-6">
+                <input type="text" name="comentario" class="form-control" placeholder="Escribe un comentario..." required>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-dark w-100">Publicar</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="row g-3">
+        <div class="col-md-4" th:each="com : ${platillo.comentarios}">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title" th:text="${com.titulo}">Título</h5>
+                    <h6 class="card-subtitle mb-2 text-muted small" th:text="${com.fecha != null ? #temporals.format(com.fecha, 'dd/MM/yyyy HH:mm') : ''}">Fecha</h6>
+                    <p class="card-text" th:text="${com.comentario}">Texto del comentario</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</html>
